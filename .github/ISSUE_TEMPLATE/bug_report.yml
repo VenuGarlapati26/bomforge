@@ -1,0 +1,21 @@
+name: Bug report
+description: Something loads, validates, diffs or transforms incorrectly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Command and a minimal anonymised BOM that reproduces it
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: bomforge version (`bomforge --version`) and Python version

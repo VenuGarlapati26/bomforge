@@ -1,0 +1,25 @@
+name: Support another PLM platform or export
+description: Ask for (or offer to build) an adapter for a PLM/ERP export bomforge can't read yet.
+labels: [adapter, good first issue]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: PLM / ERP system and version
+      placeholder: e.g. Siemens Opcenter, Odoo 17 MRP, Propel, SolidWorks PDM
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample export (anonymised, header + a few rows)
+      description: Never paste real company data. Replace part numbers and names.
+      render: csv
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to build this adapter myself (see docs/adapters.md)

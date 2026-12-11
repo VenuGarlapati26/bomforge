@@ -1,0 +1,20 @@
+name: New validation rule
+description: Suggest a BOM check that teams still do by hand.
+labels: [rule, enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What BOM problem should be caught?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example rows (anonymised)
+      render: csv
+  - type: dropdown
+    id: system
+    attributes:
+      label: Where do you see it?
+      options: [Teamcenter, Windchill, SAP, 3DEXPERIENCE, Aras, Arena, Agile, OpenBOM, Fusion Manage, Spreadsheet, Other]
