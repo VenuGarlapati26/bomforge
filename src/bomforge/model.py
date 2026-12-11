@@ -35,7 +35,7 @@ def to_decimal(value: Any) -> Optional[Decimal]:
         return None
     if isinstance(value, (int, float)):
         return Decimal(str(value))
-    text = str(value).strip().replace(" ", " ")
+    text = str(value).strip().replace(_NBSP, " ")
     if not text:
         return None
     # drop a trailing unit token: "4 EA", "2.5 kg", "1,5 m"
@@ -62,13 +62,15 @@ def to_decimal(value: Any) -> Optional[Decimal]:
     return d if d.is_finite() else None
 
 
-_NUM_WITH_UNIT = re.compile(r"([-+]?[\d.,' ]*\d)\s*[A-Za-z%µ]{1,6}\.?")
+_NBSP = chr(0xA0)  # no-break space, common in Excel number formats
+_MICRO = chr(0xB5)  # the micro sign in units such as "uF" written with mu
+_NUM_WITH_UNIT = re.compile(r"([-+]?[\d.,' ]*\d)\s*[A-Za-z%" + _MICRO + r"]{1,6}\.?")
 
 # Unit spellings that mean the same thing. Keys are upper-case.
 UOM_SYNONYMS = {
     "EA": "EA", "EACH": "EA", "PC": "EA", "PCS": "EA", "PCE": "EA", "PIECE": "EA", "PIECES": "EA",
-    "ST": "EA", "STK": "EA", "STUECK": "EA", "STÜCK": "EA", "NOS": "EA", "NO": "EA", "UNIT": "EA", "UNITS": "EA",
-    "U": "EA",
+    "ST": "EA", "STK": "EA", "STUECK": "EA", "ST" + chr(0xDC) + "CK": "EA", "NOS": "EA", "NO": "EA",
+    "UNIT": "EA", "UNITS": "EA", "U": "EA",
     "M": "M", "METER": "M", "METRE": "M", "METERS": "M", "METRES": "M", "MTR": "M",
     "MM": "MM", "MILLIMETER": "MM", "MILLIMETRE": "MM", "CM": "CM",
     "KG": "KG", "KILOGRAM": "KG", "KGS": "KG", "G": "G", "GR": "G", "GRAM": "G", "GRAMS": "G",

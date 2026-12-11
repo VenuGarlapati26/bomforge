@@ -30,8 +30,8 @@ flowchart LR
 
 | | |
 |---|---|
-| **Validate** | 23 integrity rules: zero quantities, duplicate find numbers, cycles, revision conflicts, in-work parts under released assemblies, obsolete parts, overlapping effectivity, reference-designator count mismatches, duplicate designators, buy parts with children, unit mismatches, bad substitutes. Built on [ebom-validator](https://github.com/VenuGarlapati26/ebom-validator). |
-| **Diff & impact** | Compares two revisions by *position*, so it tells a part swap from an add + remove. Classifies added, removed, replaced, quantity, revision, moved and attribute changes, traces each one to the top assemblies it reaches, and shows cost and mass deltas. Outputs an ECN-ready Markdown or HTML report. |
+| **Validate** | 25 integrity rules: zero quantities, duplicate find numbers, cycles, revision conflicts, in-work parts under released assemblies, obsolete parts, overlapping effectivity, reference-designator count mismatches, duplicate designators, buy parts with children, unit mismatches, bad substitutes, part numbers that differ only by case, empty exports. Built on [ebom-validator](https://github.com/VenuGarlapati26/ebom-validator). |
+| **Diff & impact** | Compares two revisions by *position*, so it tells a part swap from an add + remove. Classifies added, removed, replaced, quantity, revision, renumbered, moved and attribute changes, traces each one to the top assemblies it reaches, and shows cost and mass deltas. Outputs an ECN-ready Markdown or HTML report. |
 | **What-if** | "What breaks if I obsolete / replace / re-quantify this part?" Applies the change to a copy and reports where-used paths, extended quantities, and the validation errors the change *would introduce*, before anyone raises the ECR. |
 | **Roll-up** | Cost and mass roll-up with date or serial effectivity, a flattened buy list, and an explicit list of parts missing data. |
 | **EBOM → MBOM** | A YAML rules engine: dissolve phantoms (quantities multiply), drop documents, flag consumables, assign routing operations, renumber, add plant-only items. Every MBOM line keeps a trace back to its EBOM path. Exports an SAP CS01 upload layout. |
@@ -41,15 +41,26 @@ flowchart LR
 
 | Platform | Formats |
 |---|---|
-| Siemens Teamcenter | Structure Manager / Active Workspace CSV & XLSX (`bl_*` columns), **PLM XML** |
+| Siemens Teamcenter | Structure Manager / Active Workspace CSV & XLSX (`bl_*` columns or the default `BOM Line` title column), **PLM XML** |
 | PTC Windchill | BOM report / product structure export |
-| SAP S/4HANA & ECC | CS11 / CS12 / CS13 explosions (dotted levels, decimal commas, `DD.MM.YYYY` validity), CS01 upload |
+| SAP S/4HANA & ECC | CS11 / CS12 / CS13 explosions (dotted levels, decimal commas, `DD.MM.YYYY` validity, leading-zero material numbers), CS01 upload |
 | Dassault 3DEXPERIENCE / ENOVIA | EBOM / Engineering Item export |
 | Aras Innovator | **AML XML** (Part BOM, BOM Substitute) and grid export |
 | Arena · Oracle Agile · OpenBOM · Autodesk Fusion Manage | BOM exports |
 | Anything else | Generic CSV/TSV/XLSX with `--map field=Header`, nested JSON trees, flat JSON |
 
 The platform is detected from the column headers. Parent-child, indented (level) and single-level layouts all work. Run `bomforge platforms` for the full list.
+
+### Built for messy real exports
+
+Real PLM exports are rarely clean. bomforge's test suite (`tests/test_real_world.py`) covers the problems engineers actually hit:
+
+- **Numbers from any region**: `2,5`, `1.234,5`, `1 234,5`, `1,234.5`, `1'234.5`, and quantities typed with their unit (`4 EA`). Text such as `TBD` is reported, never guessed.
+- **Unit spellings**: `EA`, `each`, `PCS`, `ST` and `Stk` are the same unit, so they don't raise false mismatches or false changes.
+- **Part numbers**: SAP leading zeros (`000000000000001234` = `1234`), stray spaces, Excel turning `3003` into `3003.0`, and IDs that differ only by case.
+- **Files**: Windows (cp1252) and UTF-8 encodings with or without Excel's byte-order mark, report title rows above the header, and `Total` footer rows.
+- **Engineering changes**: renumbered find numbers are reported as *renumbered*, not as an add plus a remove.
+- **Scale**: a 60,000-line BOM loads, validates, rolls up and diffs in a few seconds.
 
 ## Install
 
@@ -171,6 +182,8 @@ print(bf.dump(mbom, "sap", plant="1000"))
 | BF105 | Error | `duplicate-refdes` | A reference designator is used twice in one assembly. |
 | BF106 | Warning | `bad-substitute` | A substitute is obsolete or the same as the primary part. |
 | BF107 | Info | `missing-cost` | A purchased leaf part has no cost, so cost roll-ups are incomplete. |
+| BF108 | Warning | `part-id-case-variant` | Two part numbers differ only by letter case or spacing, so they are probably the same part. |
+| BF109 | Error | `empty-bom` | The file has no BOM lines, so nothing was checked. |
 
 `EBOM0xx` rules come from ebom-validator and run unchanged. `BF1xx` rules need the graph model: effectivity, designators, substitutes, make/buy. Disable any rule with `--disable`, and set your own state names with `--released-states` / `--obsolete-states`.
 
