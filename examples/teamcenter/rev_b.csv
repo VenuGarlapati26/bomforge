@@ -1,0 +1,16 @@
+bl_level_starting_0,bl_item_item_id,bl_rev_item_revision_id,bl_rev_object_name,bl_sequence_no,bl_quantity,bl_uom,bl_rev_release_status_list,bl_ref_designator,Make/Buy,Type,Cost,Mass
+0,TRK-100,B,Tracker Assembly,,,EA,TCM Released,,make,assembly,12.00,
+1,TRK-110,A,Housing Assembly,10,1,EA,TCM Released,,make,assembly,,
+2,TRK-111,B,Top Cover,10,1,EA,TCM Released,,buy,component,4.35,0.118
+2,TRK-112,B,Bottom Cover,20,1,EA,TCM Released,,buy,component,3.80,0.110
+2,SCR-M3-8,A,Screw M3x8,30,6,EA,TCM Released,,buy,component,0.05,0.002
+1,TRK-120,A,PCB Assembly,20,1,EA,TCM Released,,make,assembly,1.50,
+2,PCB-120,A,Bare PCB,10,1,EA,TCM Released,,buy,component,6.50,0.030
+2,IC-MCU-02,A,Microcontroller (new source),20,1,EA,Working,U1,buy,component,2.60,0.001
+2,RES-10K,A,Resistor 10k 0402,30,5,EA,TCM Released,R1-R5,buy,component,0.01,0.0001
+2,CAP-100N,A,Capacitor 100nF 0402,40,3,EA,TCM Released,C1-C3,buy,component,0.01,0.0001
+1,TRK-130,A,Battery Kit,30,1,EA,TCM Released,,make,phantom,,
+2,BAT-2000,A,Li-ion Cell 2000mAh,10,1,EA,TCM Released,,buy,component,7.00,0.045
+1,GLUE-UV,A,UV Adhesive,40,0.5,ml,TCM Released,,buy,consumable,0.02,0.001
+1,DOC-100,A,Assembly Drawing,50,1,EA,TCM Released,,,document,,
+1,LBL-01,A,Serial Label,60,1,EA,TCM Released,,buy,component,0.03,0.0005

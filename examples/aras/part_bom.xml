@@ -1,0 +1,17 @@
+<AML>
+  <Item type="Part" id="P1">
+    <item_number>VLV-300</item_number><major_rev>B</major_rev><name>Control Valve Assembly</name><state>Released</state><make_buy>Make</make_buy>
+    <Relationships>
+      <Item type="Part BOM"><quantity>1</quantity><sort_order>10</sort_order>
+        <related_id><Item type="Part" id="P2"><item_number>VLV-310</item_number><major_rev>A</major_rev><name>Valve Body</name><state>Released</state><make_buy>Buy</make_buy><cost>42.00</cost></Item></related_id>
+      </Item>
+      <Item type="Part BOM"><quantity>2</quantity><sort_order>20</sort_order>
+        <related_id><Item type="Part" id="P3"><item_number>ORING-25</item_number><major_rev>A</major_rev><name>O-ring 25mm</name><state>Released</state><make_buy>Buy</make_buy><cost>0.30</cost></Item></related_id>
+        <Relationships><Item type="BOM Substitute"><related_id><Item type="Part"><item_number>ORING-25-V</item_number></Item></related_id></Item></Relationships>
+      </Item>
+      <Item type="Part BOM"><quantity>1</quantity><sort_order>30</sort_order>
+        <related_id><Item type="Part" id="P4"><item_number>ACT-320</item_number><major_rev>A</major_rev><name>Actuator</name><state>Preliminary</state><make_buy>Buy</make_buy><cost>118.00</cost></Item></related_id>
+      </Item>
+    </Relationships>
+  </Item>
+</AML>

@@ -1,0 +1,21 @@
+# EBOM -> MBOM rules for the Tracker example (plant 1000).
+name: Tracker MBOM, plant 1000
+plant: "1000"
+renumber: "{id}"
+find_number_step: 10
+default_operation: "0010"
+rules:
+  - match: {part_type: [document, drawing]}
+    action: exclude            # drawings are not built
+  - match: {part_type: phantom}
+    action: phantom            # battery kit is not stocked: its parts go straight to final assembly
+  - match: {part_type: consumable}
+    action: consumable
+  - match: {name: "/(?i)screw|bolt|nut|washer/"}
+    action: operation
+    operation: "0020"          # fastening step
+  - match: {make_buy: buy}
+    action: set
+    set: {procurement: F}
+add:
+  - {parent: "@root", child: PKG-BOX-01, quantity: 1, uom: EA, name: Shipping box, status: Released, operation: "0090"}

@@ -1,0 +1,8 @@
+Explosion level;Header material;Item;Item category;Component;Object description;Comp. Qty;Component unit;Valid From;Valid to;Procurement type;Material status
+.1;PUMP-9000;0010;L;HSG-9010;Pump housing;1;PC;01.01.2026;31.12.9999;E;
+..2;HSG-9010;0010;L;CAST-9011;Housing casting;1;PC;01.01.2026;31.12.9999;F;
+..2;HSG-9010;0020;L;BOLT-M10;Hex bolt M10x30;8;PC;01.01.2026;31.12.9999;F;
+.1;PUMP-9000;0020;L;IMP-9020;Impeller rev 1;1;PC;01.01.2026;30.06.2026;F;
+.1;PUMP-9000;0020;L;IMP-9021;Impeller rev 2;1;PC;01.06.2026;31.12.9999;F;
+.1;PUMP-9000;0030;L;SEAL-9030;Mechanical seal;1;PC;01.01.2026;31.12.9999;F;99
+.1;PUMP-9000;0040;N;OIL-ISO46;Lubricating oil;0,25;L;01.01.2026;31.12.9999;F;

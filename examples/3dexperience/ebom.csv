@@ -1,0 +1,6 @@
+Level,Name,Title,Revision,Maturity State,Instance Quantity,Parent Name
+0,BIKE-1,E-Bike Drive Unit,A,Released,,
+1,MTR-10,Hub Motor 250W,B,Released,1,BIKE-1
+1,CTL-20,Motor Controller,A,In Work,1,BIKE-1
+2,PCB-21,Controller PCB,A,Frozen,1,CTL-20
+1,BAT-30,Battery Pack 36V,A,Released,1,BIKE-1

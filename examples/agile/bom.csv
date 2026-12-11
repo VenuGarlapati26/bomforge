@@ -1,0 +1,5 @@
+BOM.Level,BOM.Item Number,BOM.Item Rev,BOM.Item Description,BOM.Find Num,BOM.Qty,BOM.Item Lifecycle Phase
+0,CTRL-1,B,Controller Assembly,,,Production
+1,CTRL-11,A,Main Board,1,1,Production
+1,CTRL-12,A,Enclosure,2,1,Obsolete
+1,CTRL-13,A,Cable harness,3,0,Production

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PLMXML xmlns="http://www.plmxml.org/Schemas/PLMXMLSchema" schemaVersion="6">
+  <Product id="m1" productId="GBX-700" name="Gearbox"/>
+  <ProductRevision id="r1" masterRef="#m1" revision="C" name="Gearbox Assembly" releaseStatusRefs="#s1"/>
+  <Product id="m2" productId="SHF-710" name="Input Shaft"/>
+  <ProductRevision id="r2" masterRef="#m2" revision="B" name="Input Shaft" releaseStatusRefs="#s1"/>
+  <Product id="m3" productId="BRG-6204" name="Ball Bearing 6204"/>
+  <ProductRevision id="r3" masterRef="#m3" revision="A" name="Ball Bearing 6204" releaseStatusRefs="#s1"/>
+  <ReleaseStatus id="s1" name="Released"/>
+  <ProductView id="pv1" rootRefs="o1">
+    <Occurrence id="o1" instancedRef="#r1" occurrenceRefs="o2 o3"/>
+    <Occurrence id="o2" instancedRef="#r2" occurrenceRefs="o4">
+      <UserData><UserValue title="Quantity" value="1"/><UserValue title="SequenceNumber" value="10"/></UserData>
+    </Occurrence>
+    <Occurrence id="o3" instancedRef="#r3">
+      <UserData><UserValue title="Quantity" value="2"/><UserValue title="SequenceNumber" value="20"/></UserData>
+    </Occurrence>
+    <Occurrence id="o4" instancedRef="#r3">
+      <UserData><UserValue title="Quantity" value="1"/><UserValue title="SequenceNumber" value="10"/></UserData>
+    </Occurrence>
+  </ProductView>
+</PLMXML>

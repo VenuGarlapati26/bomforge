@@ -1,0 +1,9 @@
+Parent Number,Find Number,Number,Version,Name,Quantity,Quantity Unit,Life Cycle State,Source,Reference Designator Range
+,,DRN-500,C.2,Quadcopter Frame Kit,,each,RELEASED,make,
+DRN-500,10,DRN-510,B.1,Arm Assembly,4,each,RELEASED,make,
+DRN-510,10,DRN-511,A.3,Carbon Arm Tube,1,each,RELEASED,buy,
+DRN-510,20,MOT-2207,A.1,Brushless Motor 2207,1,each,INWORK,buy,
+DRN-510,30,SCR-M3-8,A.1,Screw M3x8,4,each,RELEASED,buy,
+DRN-500,20,DRN-520,A.2,Center Plate,2,each,RELEASED,buy,
+DRN-500,30,SCR-M3-8,A.1,Screw M3x8,8,each,RELEASED,buy,
+DRN-500,30,STD-M3-20,A.1,Standoff M3x20,4,each,OBSOLETE,buy,

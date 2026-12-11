@@ -1,0 +1,6 @@
+Level,Item Number,Item Revision,Item Name,Lifecycle Phase,Find Number,Quantity,Ref Des,Unit Cost
+0,SNS-200,2,Sensor Board Assembly,Production,,,,
+1,SNS-210,1,Sensor PCB,Production,1,1,,5.20
+1,IC-TMP-01,3,Temp sensor IC,Production,2,2,U1 U2,1.10
+1,RES-4K7,1,Resistor 4.7k,Production,3,3,R1 R2,0.01
+1,IC-TMP-01,3,Temp sensor IC,Production,4,1,U2,1.10
