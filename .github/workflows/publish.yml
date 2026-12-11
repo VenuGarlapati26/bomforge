@@ -1,0 +1,40 @@
+name: Publish to PyPI
+
+# Runs when you publish a GitHub Release (e.g. tag v0.1.0).
+# Uses PyPI Trusted Publishing: no API token is stored in the repo.
+# One-time setup: https://docs.pypi.org/trusted-publishers/adding-a-publisher/
+#   PyPI project name: bomforge
+#   Owner: VenuGarlapati26   Repository: bomforge
+#   Workflow: publish.yml     Environment: pypi
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
