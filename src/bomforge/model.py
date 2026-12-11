@@ -17,6 +17,7 @@ so adding a PLM platform means writing one adapter and nothing else.
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -34,17 +35,59 @@ def to_decimal(value: Any) -> Optional[Decimal]:
         return None
     if isinstance(value, (int, float)):
         return Decimal(str(value))
-    text = str(value).strip()
+    text = str(value).strip().replace(_NBSP, " ")
     if not text:
         return None
+    # drop a trailing unit token: "4 EA", "2.5 kg", "1,5 m"
+    m = _NUM_WITH_UNIT.fullmatch(text)
+    if m:
+        text = m.group(1)
+    text = text.replace(" ", "").replace("'", "")  # "1 234,5" / Swiss "1'234.5"
     if "," in text and "." in text:
-        text = text.replace(",", "")  # thousands separator: "1,250.5"
+        # whichever separator comes last is the decimal mark
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")  # "1.234,5"
+        else:
+            text = text.replace(",", "")  # "1,234.5"
     elif text.count(",") == 1:
         text = text.replace(",", ".")  # decimal comma: "1,5"
+    elif text.count(",") > 1:
+        text = text.replace(",", "")  # "1,234,567"
+    elif text.count(".") > 1:
+        text = text.replace(".", "")  # "1.234.567"
     try:
-        return Decimal(text)
+        d = Decimal(text)
     except InvalidOperation:
         return None
+    return d if d.is_finite() else None
+
+
+_NBSP = chr(0xA0)  # no-break space, common in Excel number formats
+_MICRO = chr(0xB5)  # the micro sign in units such as "uF" written with mu
+_NUM_WITH_UNIT = re.compile(r"([-+]?[\d.,' ]*\d)\s*[A-Za-z%" + _MICRO + r"]{1,6}\.?")
+
+# Unit spellings that mean the same thing. Keys are upper-case.
+UOM_SYNONYMS = {
+    "EA": "EA", "EACH": "EA", "PC": "EA", "PCS": "EA", "PCE": "EA", "PIECE": "EA", "PIECES": "EA",
+    "ST": "EA", "STK": "EA", "STUECK": "EA", "ST" + chr(0xDC) + "CK": "EA", "NOS": "EA", "NO": "EA",
+    "UNIT": "EA", "UNITS": "EA", "U": "EA",
+    "M": "M", "METER": "M", "METRE": "M", "METERS": "M", "METRES": "M", "MTR": "M",
+    "MM": "MM", "MILLIMETER": "MM", "MILLIMETRE": "MM", "CM": "CM",
+    "KG": "KG", "KILOGRAM": "KG", "KGS": "KG", "G": "G", "GR": "G", "GRAM": "G", "GRAMS": "G",
+    "L": "L", "LTR": "L", "LITER": "L", "LITRE": "L", "ML": "ML",
+    "FT": "FT", "FOOT": "FT", "FEET": "FT", "IN": "IN", "INCH": "IN", "LB": "LB", "LBS": "LB",
+    "M2": "M2", "SQM": "M2", "M3": "M3", "SET": "SET", "KIT": "SET", "AR": "AR", "AS REQUIRED": "AR",
+}
+
+
+def norm_uom(value: Optional[str]) -> Optional[str]:
+    """Canonical unit spelling, so ``each``, ``PC`` and ``EA`` compare equal."""
+    if value is None:
+        return None
+    t = str(value).strip().upper().rstrip(".")
+    if not t:
+        return None
+    return UOM_SYNONYMS.get(t, t)
 
 
 def fmt_num(value: Optional[Decimal]) -> str:

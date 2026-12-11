@@ -65,6 +65,7 @@ class Profile:
     signature: Tuple[str, ...] = ()  # headers that strongly indicate this platform
     notes: str = ""
     status_map: Dict[str, str] = field(default_factory=dict)  # platform state → canonical
+    strip_leading_zeros: bool = False  # SAP shows material 000000000000001234 and 1234 for the same part
 
 
 def _merge(base: Mapping[str, List[str]], extra: Mapping[str, List[str]]) -> Dict[str, List[str]]:
@@ -101,7 +102,7 @@ register_profile(Profile(
         "eff_unit_to": ["bl_occ_effectivity_unit_to"],
     }),
     signature=("bl_item_item_id", "bl_rev_item_revision_id", "bl_sequence_no", "bl_quantity", "bl_level_starting_0",
-               "bl_rev_release_status_list", "item revision id"),
+               "bl_rev_release_status_list", "item revision id", "bl_indented_title", "bom line"),
 ))
 register_profile(Profile(
     "windchill", "PTC Windchill (BOM report / Product Structure export)",
@@ -128,7 +129,8 @@ register_profile(Profile(
         "name": ["object description", "component description", "maktx"],
         "parent_id": ["header material", "parent material", "matnr", "assembly material"],
         "find_number": ["item", "item number", "posnr"],
-        "quantity": ["component quantity", "comp qty", "menge", "quantity"],
+        "quantity": ["component quantity", "comp qty (bun)", "comp qty", "component qty", "qty (bun)", "menge",
+                     "quantity"],
         "uom": ["component unit", "base unit", "meins", "bun", "un"],
         "status": ["material status", "x-plant matl status", "mstae", "status"],
         "level": ["explosion level", "level", "stufe", "lv"],
@@ -141,6 +143,7 @@ register_profile(Profile(
     signature=("idnrk", "posnr", "menge", "meins", "explosion level", "component quantity", "header material",
                "item category", "stufe", "datuv"),
     status_map={"01": "in work", "02": "in work", "z1": "released", "99": "obsolete"},
+    strip_leading_zeros=True,
 ))
 register_profile(Profile(
     "3dexperience", "Dassault 3DEXPERIENCE / ENOVIA (EBOM / Engineering Item export)",
@@ -373,6 +376,8 @@ def rows_to_bom(
     root: Optional[str] = None,
     source: Optional[str] = None,
 ) -> Bom:
+    headers = list(headers)
+    rows, headers = _expand_title_column(rows, headers)
     name = detect_platform(headers) if platform == "auto" else platform
     if name not in PROFILES:
         raise ValueError(f"Unknown platform {name!r}. Known: {', '.join(sorted(PROFILES))}")
@@ -398,11 +403,21 @@ def rows_to_bom(
         h = resolved.get(fld)
         return row.get(h) if h is not None else None
 
+    def pid_of(value: Any) -> Optional[str]:
+        t = clean(value)
+        if t is not None and prof.strip_leading_zeros and t.isdigit():
+            t = t.lstrip("0") or "0"
+        return t
+
     for i, row in enumerate(rows, start=2):  # row 1 is the header
-        pid = clean(get(row, "item_id"))
+        pid = pid_of(get(row, "item_id"))
         if pid is None:
             if not any(clean(v) for v in row.values()):
                 continue  # blank line
+            if _is_footer(row) or (
+                    (has_parent_col or has_level_col)
+                    and clean(get(row, "parent_id")) is None and clean(get(row, "level")) is None):
+                continue  # report footer ("Total", "End of report") or a note line with no structure
             pid = ""  # keep it so validation reports EBOM001
         status = clean(get(row, "status"))
         if status and prof.status_map:
@@ -433,7 +448,7 @@ def rows_to_bom(
         level = parse_level(get(row, "level")) if has_level_col else None
         parent: Optional[str]
         if has_parent_col:
-            parent = clean(get(row, "parent_id"))
+            parent = pid_of(get(row, "parent_id"))
         elif has_level_col and level is not None:
             while level_stack and level_stack[-1][0] >= level:
                 level_stack.pop()
@@ -470,6 +485,37 @@ def rows_to_bom(
     return bom
 
 
+_FOOTER = re.compile(r"^\s*(grand\s+)?(total|sum|subtotal|end of (report|list|bom)|\*\*\*)\b", re.I)
+
+
+def _is_footer(row: Mapping[str, Any]) -> bool:
+    return any(isinstance(v, str) and _FOOTER.match(v) for v in row.values())
+
+
+# Teamcenter Structure Manager's default export puts everything in one title column:
+#   "TRK-110/A;1-Bracket assembly"  →  item id, revision, sequence, name
+_TITLE_HEADERS = {"blindentedtitle", "bomline", "bomlinetitle", "indentedtitle", "bltitle"}
+_TITLE_RE = re.compile(r"^\s*(?P<id>[^/;]+?)/(?P<rev>[^;/]+?)(?:;(?P<seq>\d+))?(?:-(?P<name>.*))?\s*$")
+
+
+def _expand_title_column(rows: Iterable[Mapping[str, Any]], headers: List[str]):
+    title = next((h for h in headers if norm_header(h) in _TITLE_HEADERS), None)
+    if title is None or any(norm_header(h) in {"blitemitemid", "itemid", "item"} for h in headers):
+        return rows, headers
+    out = []
+    for r in rows:
+        r = dict(r)
+        m = _TITLE_RE.match(str(r.get(title) or ""))
+        if m:
+            r["bl_item_item_id"] = m.group("id").strip()
+            r.setdefault("bl_rev_item_revision_id", m.group("rev").strip())
+            if m.group("name") and not r.get("bl_rev_object_name"):
+                r["bl_rev_object_name"] = m.group("name").strip()
+        out.append(r)
+    extra = [h for h in ("bl_item_item_id", "bl_rev_item_revision_id", "bl_rev_object_name") if h not in headers]
+    return out, headers + extra
+
+
 def _sniff_delimiter(text: str) -> str:
     sample = text[:4096]
     try:
@@ -478,8 +524,11 @@ def _sniff_delimiter(text: str) -> str:
         return "\t" if sample.count("\t") > sample.count(",") else ","
 
 
+_BOM_MARK = chr(0xFEFF)  # byte-order mark Excel puts at the start of UTF-8 CSVs
+
+
 def load_csv_text(text: str, *, delimiter: Optional[str] = None, **kw) -> Bom:
-    if text.startswith("﻿"):
+    if text.startswith(_BOM_MARK):
         text = text[1:]
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter or _sniff_delimiter(text))
     headers = [h for h in (reader.fieldnames or []) if h is not None]

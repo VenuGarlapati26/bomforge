@@ -22,7 +22,7 @@ Why keep revision and status on the usage as well as the part? Real exports can 
 | Engine | Notes |
 |---|---|
 | `validate` | Converts the graph to [ebom-validator](https://github.com/VenuGarlapati26/ebom-validator) lines and runs its EBOM rules unchanged, then the graph-aware BF rules. Lines split by non-overlapping effectivity may share a find number, so EBOM006 is suppressed for them, and BF101 flags them only if they overlap. |
-| `diff` | Matches lines by position (parent + find number, or parent + child when there are no find numbers). Pairs inside a position match same-child first, which is what separates *replaced* from *added + removed*. A removed + added pair of the same child under different parents becomes *moved*. Every change is traced to the roots it reaches, and each root gets a cost/mass delta. |
+| `diff` | Matches lines by position (parent + find number, or parent + child when there are no find numbers). Pairs inside a position match same-child first, which is what separates *replaced* from *added + removed*. A removed + added pair of the same child under the same parent becomes *renumbered*; under different parents it becomes *moved*. Every change is traced to the roots it reaches, and each root gets a cost/mass delta. |
 | `impact` | `apply_change()` edits a copy; `impact()` diffs before/after and compares validation results to list issues the change introduces or resolves. Risk is *high* if it introduces an error. |
 | `rollup` | Walks the explosion. Documents are skipped. Missing data is reported, never guessed. |
 | `transform` | Rule-driven EBOM→MBOM; see [mbom-rules.md](mbom-rules.md). |

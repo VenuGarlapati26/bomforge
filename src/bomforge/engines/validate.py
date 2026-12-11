@@ -21,7 +21,7 @@ from ebom_validator import BOM as EBom
 from ebom_validator import BOMLine, Config, Issue, Severity, ValidationReport
 from ebom_validator import validate as ebom_validate
 
-from ..model import Bom, Usage, fmt_num
+from ..model import Bom, Usage, fmt_num, norm_uom
 
 
 def to_ebom(bom: Bom) -> EBom:
@@ -108,7 +108,7 @@ def effectivity_overlap(bom: Bom, cfg: Config) -> List[Issue]:
 def uom_mismatch(bom: Bom, cfg: Config) -> List[Issue]:
     by_child: Dict[str, Dict[str, Usage]] = defaultdict(dict)
     for u in bom.usages:
-        unit = (u.uom or bom.parts[u.child].uom or "").strip().upper()
+        unit = norm_uom(u.uom or bom.parts[u.child].uom) or ""
         if unit:
             by_child[u.child].setdefault(unit, u)
     return [_issue("BF102", list(units.values())[-1], child,
@@ -177,6 +177,26 @@ def missing_cost(bom: Bom, cfg: Config) -> List[Issue]:
     return [_issue("BF107", None, pid, f"{bom.parts[pid].label} has no cost.", "Add a standard cost.")
             for pid in bom.leaves
             if bom.parts[pid].cost is None and bom.parents(pid) and not bom.parts[pid].is_document]
+
+
+@bf_rule("BF108", "part-id-case-variant", Severity.WARNING,
+         "Two part numbers differ only by letter case or spacing, so they are probably the same part.")
+def case_variant(bom: Bom, cfg: Config) -> List[Issue]:
+    groups: Dict[str, List[str]] = defaultdict(list)
+    for pid in bom.parts:
+        if pid:
+            groups["".join(pid.split()).upper()].append(pid)
+    return [_issue("BF108", None, ids[0], f"Part numbers {', '.join(sorted(ids))} differ only by case or spacing.",
+                   "Merge them under one part number, or confirm they really are different parts.")
+            for ids in groups.values() if len(ids) > 1]
+
+
+@bf_rule("BF109", "empty-bom", Severity.ERROR, "The file has no BOM lines, so nothing was checked.")
+def empty_bom(bom: Bom, cfg: Config) -> List[Issue]:
+    if bom.usages:
+        return []
+    return [_issue("BF109", None, "", "No BOM lines were found (no parent-child rows).",
+                   "Check that the export includes the structure, not only a parts list or the header row.")]
 
 
 def list_rules() -> List[dict]:

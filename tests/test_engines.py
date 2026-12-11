@@ -41,8 +41,8 @@ def test_only_and_disable(rev_a, ex):
 
 def test_diff_classifies_every_change(rev_a, rev_b):
     d = bf.diff(rev_a, rev_b)
-    assert d.counts == {"added": 1, "removed": 1, "replaced": 1, "quantity": 2, "revision": 1, "moved": 0,
-                        "attribute": 1, "part": 2}
+    assert d.counts == {"added": 1, "removed": 1, "replaced": 1, "quantity": 2, "revision": 1, "renumbered": 0,
+                        "moved": 0, "attribute": 1, "part": 2}
     rep = next(c for c in d.changes if c.kind == "replaced")
     assert rep.before["child"] == "IC-MCU-01" and rep.after["child"] == "IC-MCU-02"
     assert rep.affected_roots == ["TRK-100"]
