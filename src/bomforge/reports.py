@@ -13,7 +13,7 @@ from .engines.impact import ImpactReport
 from .model import Bom
 
 KIND_ICON = {"added": "➕", "removed": "➖", "replaced": "🔁", "quantity": "🔢", "revision": "🆕",
-             "moved": "↪️", "attribute": "✏️", "part": "🏷️"}
+             "renumbered": "↕️", "moved": "↪️", "attribute": "✏️", "part": "🏷️"}
 
 validation_text = vreport.to_text
 validation_json = vreport.to_json

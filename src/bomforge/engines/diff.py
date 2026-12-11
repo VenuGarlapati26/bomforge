@@ -8,6 +8,7 @@ diff tell apart:
 * ``replaced`` - same position, different part (a part swap)
 * ``quantity`` - same part, new quantity
 * ``revision`` - same part, new revision
+* ``renumbered`` - same part under the same parent, new find number
 * ``moved`` - a part removed from one parent and added under another
 * ``attribute`` - unit, reference designators, effectivity, substitutes
 * ``part`` - part-level changes (status, name, make/buy, cost)
@@ -24,10 +25,10 @@ from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..model import Bom, Usage, fmt_num
+from ..model import Bom, Usage, fmt_num, norm_uom
 from .rollup import rollup
 
-CHANGE_KINDS = ("added", "removed", "replaced", "quantity", "revision", "moved", "attribute", "part")
+CHANGE_KINDS = ("added", "removed", "replaced", "quantity", "revision", "renumbered", "moved", "attribute", "part")
 
 
 @dataclass
@@ -55,6 +56,10 @@ class Change:
             return f"{self.child}{where}{pos}: qty {self.before.get('quantity')} → {self.after.get('quantity')}"
         if self.kind == "revision":
             return f"{self.child}{where}: rev {self.before.get('revision')} → {self.after.get('revision')}"
+        if self.kind == "renumbered":
+            q = (f", qty {self.before['quantity']} → {self.after['quantity']}" if "quantity" in self.after else "")
+            return (f"{self.child}{where}: find {self.before.get('find_number')} → "
+                    f"{self.after.get('find_number')}{q}")
         if self.kind == "moved":
             return f"{self.child}: moved {self.before.get('parent')} → {self.after.get('parent')}"
         if self.kind in {"attribute", "part"}:
@@ -152,10 +157,23 @@ def diff(before: Bom, after: Bom, *, propagate: bool = True) -> DiffResult:
                                       {"revision": bl["revision"]}, {"revision": al["revision"]}))
             attr_b, attr_a = {}, {}
             for k in ("uom", "ref_des", "effectivity", "substitutes"):
-                if (bl[k] or "") != (al[k] or ""):
+                vb_, va_ = (norm_uom(bl[k]), norm_uom(al[k])) if k == "uom" else (bl[k], al[k])
+                if (vb_ or "") != (va_ or ""):
                     attr_b[k], attr_a[k] = bl[k], al[k]
             if attr_a:
                 changes.append(Change("attribute", au.parent, au.child, au.find_number, attr_b, attr_a))
+
+    # renumbered: same child removed and re-added under the same parent with a new find number
+    for ru in list(removed):
+        m = next((au for au in added if au.child == ru.child and au.parent == ru.parent), None)
+        if m is not None:
+            removed.remove(ru)
+            added.remove(m)
+            b_val = {"find_number": ru.find_number}
+            a_val = {"find_number": m.find_number}
+            if ru.quantity != m.quantity:
+                b_val["quantity"], a_val["quantity"] = fmt_num(ru.quantity), fmt_num(m.quantity)
+            changes.append(Change("renumbered", m.parent, m.child, m.find_number, b_val, a_val))
 
     # moves: same child removed under one parent and added under another
     for ru in list(removed):
@@ -179,6 +197,8 @@ def diff(before: Bom, after: Bom, *, propagate: bool = True) -> DiffResult:
             vb, va = getattr(pb, k), getattr(pa, k)
             if vb is None or va is None:
                 continue  # missing on one side is not a change - the column may just be absent
+            if k == "uom" and norm_uom(vb) == norm_uom(va):
+                continue  # "EA" and "each" are the same unit
             if (str(vb) if not isinstance(vb, Decimal) else vb) != (str(va) if not isinstance(va, Decimal) else va):
                 cb[k], ca[k] = fmt_num(vb) if isinstance(vb, Decimal) else vb, \
                     fmt_num(va) if isinstance(va, Decimal) else va
