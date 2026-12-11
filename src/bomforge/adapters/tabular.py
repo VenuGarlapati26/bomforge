@@ -524,8 +524,11 @@ def _sniff_delimiter(text: str) -> str:
         return "\t" if sample.count("\t") > sample.count(",") else ","
 
 
+_BOM_MARK = chr(0xFEFF)  # byte-order mark Excel puts at the start of UTF-8 CSVs
+
+
 def load_csv_text(text: str, *, delimiter: Optional[str] = None, **kw) -> Bom:
-    if text.startswith("﻿"):
+    if text.startswith(_BOM_MARK):
         text = text[1:]
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter or _sniff_delimiter(text))
     headers = [h for h in (reader.fieldnames or []) if h is not None]
