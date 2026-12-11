@@ -3,7 +3,7 @@
 from .diff import Change, DiffResult, diff
 from .impact import ImpactReport, apply_change, impact
 from .rollup import Rollup, rollup
-from .transform import RuleSet, RulesError, TransformResult, transform
+from .transform import RulesError, RuleSet, TransformResult, transform
 from .validate import list_rules, to_ebom, validate
 
 __all__ = [
